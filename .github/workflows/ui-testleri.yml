@@ -1,0 +1,40 @@
+name: UI Testleri (Selenium + Cucumber)
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  ui-testleri:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Kodu al
+        uses: actions/checkout@v4
+
+      - name: Java 17 kur
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Testleri headless Chrome ile calistir
+        run: mvn -B test -Dheadless=true
+
+      - name: Cucumber HTML raporunu yukle
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cucumber-rapor
+          path: target/cucumber-rapor/
+
+      - name: Hata ekran goruntulerini yukle
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hata-ekran-goruntuleri
+          path: target/ekran-goruntuleri/
+          if-no-files-found: ignore
