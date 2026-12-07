@@ -1,6 +1,7 @@
 package tr.edu.sakarya.bil002.ui.pages;
 
 import java.time.Duration;
+import java.util.List;
 
 import org.openqa.selenium.By;
 import org.openqa.selenium.TimeoutException;
@@ -16,16 +17,15 @@ import org.openqa.selenium.support.ui.WebDriverWait;
  */
 public abstract class BasePage {
 
-    /**
-     * Test edilen site; -DbaseUrl=... ile degistirilebilir.
-     */
+    /** Test edilen site; -DbaseUrl=... ile degistirilebilir. */
     public static final String BASE_URL =
             System.getProperty("baseUrl", "https://the-internet.herokuapp.com");
 
-    /**
-     * En uzun bekleme suresi. Dynamic Loading gibi gec yuklenen sayfalar icin genis tutuldu.
-     */
+    /** En uzun bekleme suresi. Dynamic Loading gibi gec yuklenen sayfalar icin genis tutuldu. */
     protected static final Duration BEKLEME = Duration.ofSeconds(15);
+
+    /** Sitenin tum sayfalarinda ayni yerde cikan bildirim kutusu (yesil basari / kirmizi hata). */
+    private static final By BILDIRIM = By.id("flash");
 
     protected final WebDriver driver;
     protected final WebDriverWait wait;
@@ -39,23 +39,22 @@ public abstract class BasePage {
         driver.get(BASE_URL + yol);
     }
 
-    /**
-     * Oge gorunur olana kadar bekler ve ogeyi dondurur.
-     */
+    /** Oge gorunur olana kadar bekler ve ogeyi dondurur. */
     protected WebElement gorunur(By locator) {
         return wait.until(ExpectedConditions.visibilityOfElementLocated(locator));
     }
 
-    /**
-     * Oge tiklanabilir olana kadar bekler ve tiklar.
-     */
+    /** Ogelerin hepsi gorunur olana kadar bekler. */
+    protected List<WebElement> hepsiGorunur(By locator) {
+        return wait.until(ExpectedConditions.visibilityOfAllElementsLocatedBy(locator));
+    }
+
+    /** Oge tiklanabilir olana kadar bekler ve tiklar. */
     protected void tikla(By locator) {
         wait.until(ExpectedConditions.elementToBeClickable(locator)).click();
     }
 
-    /**
-     * Alani temizleyip metin yazar.
-     */
+    /** Alani temizleyip metin yazar. */
     protected void yaz(By locator, String metin) {
         WebElement alan = gorunur(locator);
         alan.clear();
@@ -66,16 +65,12 @@ public abstract class BasePage {
         return gorunur(locator).getText().trim();
     }
 
-    /**
-     * Oge kaybolana kadar bekler.
-     */
+    /** Oge kaybolana (gizlenene ya da sayfadan silinene) kadar bekler. */
     protected void kaybolmasiniBekle(By locator) {
         wait.until(ExpectedConditions.invisibilityOfElementLocated(locator));
     }
 
-    /**
-     * Oge belirtilen sure icinde gorunur olursa true, olmazsa false.
-     */
+    /** Oge belirtilen sure icinde gorunur olursa true, olmazsa false. */
     protected boolean gorunurMu(By locator, Duration sure) {
         try {
             new WebDriverWait(driver, sure).until(ExpectedConditions.visibilityOfElementLocated(locator));
@@ -83,6 +78,21 @@ public abstract class BasePage {
         } catch (TimeoutException e) {
             return false;
         }
+    }
+
+    /** Ogenin metni beklenen metni icerene kadar bekler; sure icinde olmazsa false. */
+    protected boolean metinGelirMi(By locator, String beklenen) {
+        try {
+            wait.until(ExpectedConditions.textToBePresentInElementLocated(locator, beklenen));
+            return true;
+        } catch (TimeoutException e) {
+            return false;
+        }
+    }
+
+    /** Su anda sayfada gorunur durumda mi? (beklemeden, anlik kontrol) */
+    protected boolean simdiGorunuyorMu(By locator) {
+        return driver.findElements(locator).stream().anyMatch(WebElement::isDisplayed);
     }
 
     public String adres() {
@@ -93,13 +103,7 @@ public abstract class BasePage {
         return driver.getTitle();
     }
 
-    /**
-     * Sitenin tum sayfalarinda ayni yerde cikan bildirim kutusu (yesil basari / kirmizi hata).
-     */
-    private static final By BILDIRIM = By.id("flash");
-
     public String bildirim() {
         return metin(BILDIRIM);
     }
-
 }
